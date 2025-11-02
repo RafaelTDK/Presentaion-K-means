@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>K-means en Visión Artificial</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* Escala global +30% */
+    html{ font-size:130%; }
+
+    /* Fuente y suavizado */
+    body{ font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+
+    /* Slides básicas */
+    .slide{
+      opacity:0; visibility:hidden; transition:opacity .35s ease;
+      position:absolute; inset:0; width:100%; height:100%;
+      display:flex; align-items:center; justify-content:center; text-align:center;
+      padding: clamp(1rem, 3vw, 2.5rem);
+    }
+    .slide.active{ opacity:1; visibility:visible; position:relative; }
+
+    /* ===== Centrando TODO ===== */
+    :root{
+      --railWidth: 52rem;   /* ajusta 48–64rem según gusto */
+      --railGutter: 1rem;
+    }
+    .center-rail{
+      max-width: var(--railWidth);
+      width: min(100%, var(--railWidth));
+      margin-inline:auto; padding-inline: var(--railGutter);
+    }
+    /* Si por error una slide no trae .center-rail, igual se centra su primer nivel */
+    .slide > *:not(.center-rail){
+      max-width: var(--railWidth);
+      margin-inline:auto; padding-inline: var(--railGutter);
+    }
+    /* Mejoras de centrado para componentes */
+    .slide .grid{ place-items:center; }
+    .slide img,.slide table,.slide pre{ margin-inline:auto; }
+
+    /* Tarjetas genéricas (opcional) */
+    .card{ background:#374151; border-radius:.75rem; padding:1.25rem; text-align:left; }
+    .card:hover{ background:#4b5563; }
+
+    /* Navegación */
+    .nav-btn{ background:#3b82f6; color:#fff; font-weight:700; padding:.6rem 1rem; border-radius:.5rem; transition:transform .15s, background .2s; }
+    .nav-btn:hover{ background:#2563eb; transform:translateY(-1px); }
+    .nav-btn:disabled{ background:#6b7280; cursor:not-allowed; transform:none; }
+  </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex flex-col items-center justify-center p-4">
+
+  <!-- Contenedor principal -->
+  <div class="w-[80vw] h-[82vh] md:h-[86vh] bg-gray-800 rounded-lg shadow-2xl overflow-hidden relative flex flex-col">
+
+    <!-- Área de slides -->
+    <div id="slide-container" class="flex-grow overflow-hidden relative">
+
+      <!-- ===== 45 DIAPOSITIVAS (EDITA LOS TEXTOS A TU GUSTO) ===== -->
+
+                  <!-- 1 -->
+            <div class="slide active">
+                <div class="rail">
+                    <h1 class="text-4xl md:text-6xl font-bold text-blue-400 mb-4">K-means en Visión Artificial</h1>
+                    <p class="text-xl md:text-2xl text-gray-300">Un Análisis Detallado</p>
+                    <div class="mt-8 p-4 bg-gray-700 rounded-lg mx-auto max-w-3xl">
+                        <p class="text-lg">Unidad Profesional Interdisciplinaria en Ingeniería Campus Tlaxcala - IPN</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2 -->
+            <div class="slide">
+                <div class="rail space-y-8">
+                    <h2 class="text-3xl md:text-4xl font-bold">1. ¿Qué es K-means?</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-blue-300">Clustering no supervisado:</span> divide N muestras en K clústeres.</li>
+                            <li><span class="font-bold text-blue-300">Objetivo:</span> Minimiza la suma de distancias cuadráticas a los centroides (SSE).</li>
+                            <li><span class="font-bold text-blue-300">Tipo:</span> clustering | <span class="font-bold">Salida:</span> etiqueta 0..K−1 | <span class="font-bold">Centroide:</span> promedio del clúster.</li>
+                            <li><span class="font-bold text-blue-300">Idea central:</span> alternar asignación y actualización hasta converger.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 -->
+            <div class="slide">
+                <div class="rail space-y-8">
+                    <h2 class="text-3xl md:text-4xl font-bold">2. Concepto clave: Agrupamiento</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-blue-300">Objetivo:</span> alta cohesión intra-clúster, alta separación inter-clúster.</li>
+                            <li><span class="font-bold text-blue-300">¿Para qué?:</span> descubrir estructura, resumir datos, inicializar GMM, Bag of Visual Words (BoVW).</li>
+                            <li><span class="font-bold text-blue-300">Precauciones:</span> escalar variables, elegir K correctamente, usar n_init alto.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 -->
+            <div class="slide">
+                <div class="rail space-y-8">
+                    <h2 class="text-3xl md:text-4xl font-bold">3. Concepto clave: No supervisado</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-blue-300">Sin etiquetas:</span> descubre patrones basándose únicamente en la similitud de los datos.</li>
+                            <li><span class="font-bold text-blue-300">Implicaciones:</span> Requiere métricas de evaluación (Silhouette, Calinski–Harabasz) y la interpretación depende del dominio.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5 -->
+            <div class="slide">
+                <div class="rail space-y-8">
+                    <h2 class="text-3xl md:text-4xl font-bold">4. ¿Qué es la “K”?</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-blue-300">Definición:</span> Es el número de clústeres. Es un hiperparámetro que se fija antes de entrenar.</li>
+                            <li><span class="font-bold text-blue-300">Estimación:</span> método del codo, análisis de Silhouette, o conocimiento experto del dominio.</li>
+                            <li><span class="font-bold text-blue-300">Reglas prácticas:</span> probar K=2–10, evitar extremos, fijar <code>random_state</code> para reproducibilidad.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold text-blue-400 mb-4">Sección 2: ¿Cómo funciona K-means?</h2>
+                    <p class="text-xl md:text-2xl text-gray-300">Un proceso iterativo de dos pasos.</p>
+                </div>
+            </div>
+
+            <!-- 7 -->
+            <div class="slide">
+                <div class="rail space-y-8">
+                    <h2 class="text-3xl md:text-4xl font-bold">5. El Proceso Iterativo</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-green-400">Paso A (Asignación):</span> Cada punto se asigna al centroide más cercano.</li>
+                            <li><span class="font-bold text-yellow-400">Paso B (Actualización):</span> El centroide se mueve al promedio de su nuevo clúster.</li>
+                            <li><span class="font-bold text-red-400">Parada:</span> El algoritmo se detiene cuando los cambios son mínimos, se alcanza <code>max_iter</code>, o el SSE converge.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 8 -->
+            <div class="slide">
+                <div class="rail space-y-8">
+                    <h2 class="text-3xl md:text-4xl font-bold">6. Pasos del Algoritmo</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl">
+                        <div class="p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors">
+                            <h3 class="text-xl font-bold text-blue-300">Paso 1: Elegir K</h3>
+                            <p>Basado en objetivo y validación.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors">
+                            <h3 class="text-xl font-bold text-blue-300">Paso 2: Inicialización</h3>
+                            <p>KMeans++ (preferido) o aleatoria.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors">
+                            <h3 class="text-xl font-bold text-blue-300">Paso 3: Asignación</h3>
+                            <p>Punto → centroide más cercano (Dist. Euclídea).</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors">
+                            <h3 class="text-xl font-bold text-blue-300">Paso 4: Actualización</h3>
+                            <p>Centroide → promedio del clúster.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors col-span-1 md:col-span-2">
+                            <h3 class="text-xl font-bold text-blue-300">Paso 5: Repetición y Convergencia</h3>
+                            <p>Repetir 3 y 4 hasta que los centroides no se muevan.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 9 -->
+            <div class="slide">
+                <div class="rail">
+                    <ul id="interactive-list" class="w-full max-w-lg text-left mx-auto">
+                        <li class="bg-blue-600 p-4 rounded-lg shadow-lg mb-3 cursor-pointer transition-transform transform hover:scale-105">
+                            <h3 class="font-bold text-lg">1. Elegir K</h3>
+                            <p class="text-sm">Decidir el número de grupos.</p>
+                        </li>
+                        <li class="bg-blue-600 p-4 rounded-lg shadow-lg mb-3 cursor-pointer transition-transform transform hover:scale-105">
+                            <h3 class="font-bold text-lg">2. Inicializar Centroides</h3>
+                            <p class="text-sm">Usar KMeans++ para mejor convergencia.</p>
+                        </li>
+                        <li class="bg-blue-600 p-4 rounded-lg shadow-lg mb-3 cursor-pointer transition-transform transform hover:scale-105">
+                            <h3 class="font-bold text-lg">3. Asignar Puntos</h3>
+                            <p class="text-sm">Cada dato se une al centroide más cercano.</p>
+                        </li>
+                        <li class="bg-blue-600 p-4 rounded-lg shadow-lg mb-3 cursor-pointer transition-transform transform hover:scale-105">
+                            <h3 class="font-bold text-lg">4. Actualizar Centroides</h3>
+                            <p class="text-sm">Los centroides se mueven al promedio de su grupo.</p>
+                        </li>
+                        <li class="bg-blue-600 p-4 rounded-lg shadow-lg mb-3 cursor-pointer transition-transform transform hover:scale-105">
+                            <h3 class="font-bold text-lg">5. Repetir hasta converger</h3>
+                            <p class="text-sm">Validar con métrica y guardar centroides.</p>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 10 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold text-blue-400 mb-4">Sección 3: K-means en Visión Artificial</h2>
+                    <p class="text-xl md:text-2xl text-gray-300 max-w-3xl">Las imágenes son millones de píxeles sin etiqueta, un caso de uso ideal para K-means.</p>
+                </div>
+            </div>
+
+            <!-- 11 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">8. Aplicaciones Principales</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl text-left">
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">Segmentación por Color</h3>
+                            <p>Agrupar píxeles de colores similares para separar objetos del fondo.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">Cuantización de Paletas</h3>
+                            <p>Reducir la imagen a 'K' colores dominantes para compresión (ej. GIF).</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">Bag of Visual Words (BoVW)</h3>
+                            <p>Crear un "diccionario" de características visuales para clasificación.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 12 -->
+            <div class="slide">
+                <div class="rail space-y-8">
+                    <h2 class="text-3xl md:text-4xl font-bold">9. El “Dato” en una imagen</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-blue-300">Píxel Vectorial:</span> Cada píxel es un vector, comúnmente en 3D: (R,G,B) ∈ ℝ³.</li>
+                            <li><span class="font-bold text-blue-300">Espacios de Color:</span>
+                                <ul class="list-disc list-inside ml-4">
+                                    <li><span class="font-bold">RGB:</span> Simple, pero sensible a la iluminación.</li>
+                                    <li><span class="font-bold">HSV:</span> Separa Tono (H), Saturación (S) y Valor (V). Bueno para color.</li>
+                                    <li><span class="font-bold">Lab:</span> Perceptualmente uniforme. El mejor para medir "diferencia" de color.</li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 13 -->
+            <div class="slide">
+                <div class="rail space-y-8">
+                    <h2 class="text-3xl md:text-4xl font-bold">10. Uso: Segmentación</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-blue-300">Objetivo:</span> Separar objeto/fondo por similitud de color/tono.</li>
+                            <li><span class="font-bold text-blue-300">Mejor Práctica:</span> Usar espacio Lab o HSV para manejar mejor la iluminación variable.</li>
+                            <li><span class="font-bold text-blue-300">Post-procesado:</span> Morfología (erosión/dilatación) para limpiar la máscara.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 14 -->
+            <div class="slide">
+                <div class="rail space-y-8">
+                    <h2 class="text-3xl md:text-4xl font-bold">11. Uso: Cuantización de color</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-blue-300">Objetivo:</span> Reducir la paleta a K colores dominantes (compresión/estilo).</li>
+                            <li><span class="font-bold text-blue-300">Evaluación:</span> Error perceptual (ΔE) en Lab.</li>
+                            <li><span class="font-bold text-blue-300">Aplicación:</span> GIF/optimización y estilos “posterizado”.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 15 -->
+            <div class="slide">
+                <div class="rail space-y-8">
+                    <h2 class="text-3xl md:text-4xl font-bold">12. Uso: Bag of Visual Words (BoVW)</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-blue-300">Flujo:</span> Clusterizar descriptores (SIFT/ORB) para crear “palabras visuales”.</li>
+                            <li><span class="font-bold text-blue-300">Representación:</span> Imagen → histograma de palabras.</li>
+                            <li><span class="font-bold text-blue-300">Clasificación:</span> Entrenar SVM con histogramas.</li>
+                            <li><span class="font-bold text-blue-300">Tamaño de diccionario:</span> K (p. ej., 256/512/1024).</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 16 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold text-blue-400 mb-4">Sección 4: Mini Ejemplo Práctico</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-blue-300">Tarea:</span> Segmentar una fruta vs su fondo + sombra.</li>
+                            <li><span class="font-bold text-blue-300">Parámetro:</span> K=3 (fruta / fondo / sombra).</li>
+                            <li><span class="font-bold text-blue-300">Comparativa:</span> RGB vs Lab.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 17 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">14. Mini ejemplo (visual)</h2>
+                    <div class="flex flex-col md:flex-row gap-6 w-full max-w-4xl mx-auto">
+                        <div class="flex-1">
+                            <h3 class="text-2xl font-bold mb-3">Imagen Original</h3>
+                            <img src="https://placehold.co/400x300/f87171/ffffff?text=Original+RGB" alt="Imagen Original" class="rounded-lg shadow-xl w-full">
+                            <p class="mt-2">RGB con sombras e iluminación variable.</p>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-2xl font-bold mb-3">Segmentada (K=3)</h3>
+                            <img src="https://placehold.co/400x300/1f2937/f87171?text=Segmentada+K%3D3" alt="Imagen Segmentada" class="rounded-lg shadow-xl w-full">
+                            <p class="mt-2">Clústeres: fruta (cálidos), fondo, sombras.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 18 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">15. Implementación (Python)</h2>
+                    <p class="text-lg text-gray-300 mb-4">Usando OpenCV y Scikit-learn</p>
+                    <div class="w-full max-w-3xl text-left bg-gray-900 rounded-lg overflow-auto shadow-inner" style="max-height: 400px;">
+<pre class="p-4"><code class="language-python text-sm">
+import cv2
+import numpy as np
+from sklearn.cluster import KMeans
+
+# 1. Cargar y preparar
+image = cv2.imread('fruta.jpg')
+image_lab = cv2.cvtColor(image, cv2.COLOR_BGR2Lab)
+
+# 2. Aplanar la imagen (N_pixeles, 3)
+pixels = image_lab.reshape((-1, 3))
+
+# 3. Aplicar K-means
+K = 3
+kmeans = KMeans(n_clusters=K, random_state=42, n_init=10)
+kmeans.fit(pixels)
+
+# 4. Obtener centroides y etiquetas
+centroids_lab = kmeans.cluster_centers_
+labels = kmeans.labels_
+
+# 5. Reconstruir la imagen
+segmented_image_flat = centroids_lab[labels].astype(np.uint8)
+segmented_image_lab = segmented_image_flat.reshape(image_lab.shape)
+
+# Convertir de vuelta a BGR para mostrar
+segmented_image_bgr = cv2.cvtColor(segmented_image_lab, cv2.COLOR_Lab2BGR)
+</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 19 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">16. Pipeline Típico de Segmentación</h2>
+                    <div class="content-card max-w-3xl">
+                        <ol class="list-decimal list-inside text-lg md:text-xl text-gray-200 space-y-2">
+                            <li>Leer y convertir a RGB/Lab.</li>
+                            <li>Blur/balance de blancos (opcional).</li>
+                            <li>Escalar/normalizar features.</li>
+                            <li>Aplanar a N×D.</li>
+                            <li>K-means (o MiniBatchKMeans).</li>
+                            <li>Reconstruir imagen con etiquetas/centroides.</li>
+                            <li>Validar y ajustar K / espacio de color.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 20 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">17. Preprocesamiento Útil</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl text-left">
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">Escalado</h3>
+                            <p>Evita que una componente (ej. L en Lab) domine la distancia.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">Blur/Denoise</h3>
+                            <p>Desenfoque suave para reducir clústeres por ruido.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">Espacio de Color</h3>
+                            <p>Lab (perceptual), HSV (tinte/saturación).</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 21 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">18. Métricas de Distancia</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><span class="font-bold text-blue-300">Euclídea (L2):</span> Estándar. Asume clústeres esféricos. Sensible a outliers.</li>
+                            <li><span class="font-bold text-blue-300">Manhattan (L1):</span> Más robusta a outliers que L2.</li>
+                            <li><span class="font-bold text-blue-300">Coseno:</span> Mide orientación, no magnitud. Útil para BoVW.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 22 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">19. Inicialización KMeans++</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li>Método por defecto en <code>scikit-learn</code>.</li>
+                            <li>Elige centros iniciales separados inteligentemente.</li>
+                            <li>Mejora SSE final y reduce iteraciones.</li>
+                            <li>Reduce riesgo de mínimos locales.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 23 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">20. Método del Codo (Elbow)</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><b>Técnica:</b> Graficar SSE vs K.</li>
+                            <li><b>Objetivo:</b> elegir el “codo”.</li>
+                            <li><b>Lógica:</b> después del codo, las mejoras son marginales.</li>
+                        </ul>
+                        <img src="https://placehold.co/400x200/374151/93c5fd?text=Gr%C3%A1fica+del+Codo" class="rounded-lg mt-4 mx-auto" alt="Codo">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 24 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">21. Puntuación Silhouette</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><b>Rango:</b> -1 a 1 (más cerca de 1 es mejor).</li>
+                            <li><b>Mide:</b> separación entre clústeres y cohesión interna.</li>
+                            <li><b>Interpretación:</b> +1 denso/bien separado; 0 solapado; −1 mal asignado.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 25 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">22. Repeticiones (n_init)</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li>K-means es sensible a la inicialización.</li>
+                            <li><code>n_init</code> repite el algoritmo con seeds distintos.</li>
+                            <li>Se elige el mejor SSE.</li>
+                            <li><b>Recomendado:</b> <code>n_init ≥ 10</code>.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 26 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">23. Atípicos (Outliers)</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li>Pueden arrastrar centroides y distorsionar clústeres.</li>
+                            <li><b>Soluciones:</b> filtrar, winsorizar, K-medoids o DBSCAN.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 27 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">24. Alta Dimensionalidad</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li>La “maldición de la dimensionalidad” afecta a K-means.</li>
+                            <li><b>Solución:</b> reducir dimensiones.</li>
+                            <li><b>Técnicas:</b> PCA o UMAP.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 28 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">25. Cuantización de color (detalle)</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li>Los K centroides finales forman la nueva paleta.</li>
+                            <li>Cada píxel se reemplaza por el color del centroide asignado.</li>
+                            <li>Evalúa ΔE en Lab.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 29 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">26. BoVW (flujo)</h2>
+                    <div class="content-card max-w-3xl">
+                        <ol class="list-decimal list-inside text-lg md:text-xl text-gray-200 space-y-2">
+                            <li>Detectar keypoints y extraer descriptores.</li>
+                            <li>K-means sobre descriptores → diccionario.</li>
+                            <li>Imagen → histograma de palabras.</li>
+                            <li>Clasificador (SVM).</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 30 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">27. Consejos Prácticos</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li>Normaliza/Escala.</li>
+                            <li>Fija <code>random_state</code>.</li>
+                            <li>Prueba varios K y compara métricas.</li>
+                            <li>MiniBatch para millones de puntos.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 31 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">28. Errores Comunes</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li>Confundir RGB/BGR en OpenCV.</li>
+                            <li>Elegir K extremo sin validar.</li>
+                            <li>No escalar o mezclar escalas.</li>
+                            <li>Olvidar <code>n_init</code>.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 32 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">29. Complejidad</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><b>Tiempo:</b> O(N·K·D·I)</li>
+                            <li><b>Memoria:</b> O(N·D)</li>
+                            <li><b>MiniBatchKMeans:</b> gran velocidad con leve pérdida de precisión.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 33 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">30. ¿Cuándo NO usar K-means?</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li>Clústeres no esféricos.</li>
+                            <li>Densidades muy distintas.</li>
+                            <li>Alto ruido/outliers.</li>
+                            <li><b>Alternativas:</b> DBSCAN, GMM, MeanShift, Espectral.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 34 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">31. Variantes</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl text-left">
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">MiniBatchKMeans</h3>
+                            <p>Subconjuntos (batches) → mucho más rápido.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">K-Medoids (PAM)</h3>
+                            <p>Centroide es un punto real. Robusto a outliers.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">K-Medians</h3>
+                            <p>Usa mediana; robusto a atípicos.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">Spherical K-means</h3>
+                            <p>Similitud coseno. Texto/BoW.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 35 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">32. Alternativas Populares</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl text-left">
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">GMM</h3>
+                            <p>Asignación probabilística; clústeres elípticos.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">DBSCAN</h3>
+                            <p>Densidad; formas arbitrarias + detección de ruido.</p>
+                        </div>
+                        <div class="p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold text-blue-300">MeanShift / Espectral</h3>
+                            <p>No convexos; grafos.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 37 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">33. Implementaciones</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><b>scikit-learn</b>: generalista.</li>
+                            <li><b>OpenCV</b>: <code>cv2.kmeans()</code> orientado a imágenes.</li>
+                            <li><b>cuML</b> (GPU): RAPIDS.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 38 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">34. Cómo usar la demo</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li><b>Clic en el lienzo:</b> añade puntos.</li>
+                            <li><b>Deslizador K:</b> cambia clústeres.</li>
+                            <li><b>Iterar:</b> un ciclo Asignación + Actualización.</li>
+                            <li><b>Auto:</b> itera hasta converger.</li>
+                            <li><b>Reset:</b> limpia puntos y reinicia centroides.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 39 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">35. Qué observar en la demo</h2>
+                    <div class="content-card max-w-3xl">
+                        <ul class="text-lg md:text-xl text-gray-200 space-y-3">
+                            <li>Cambio de etiquetas al mover centroides.</li>
+                            <li>Convergencia cuando los centros se estabilizan.</li>
+                            <li>Efecto de K en la partición.</li>
+                            <li>Prueba “islas” para ver fallos no esféricos.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 40 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">36. Checklist de Proyecto</h2>
+                    <div class="content-card max-w-3xl text-lg">
+                        <ul class="list-none space-y-2">
+                            <li class="flex items-center"><input type="checkbox" class="h-5 w-5 mr-3 bg-gray-700 border-gray-500 rounded text-blue-500" disabled> Datos limpios y escalados.</li>
+                            <li class="flex items-center"><input type="checkbox" class="h-5 w-5 mr-3 bg-gray-700 border-gray-500 rounded text-blue-500" disabled> K validado (codo/silhouette).</li>
+                            <li class="flex items-center"><input type="checkbox" class="h-5 w-5 mr-3 bg-gray-700 border-gray-500 rounded text-blue-500" disabled> Semillas fijas (reproducibilidad).</li>
+                            <li class="flex items-center"><input type="checkbox" class="h-5 w-5 mr-3 bg-gray-700 border-gray-500 rounded text-blue-500" disabled> Métricas de negocio definidas.</li>
+                            <li class="flex items-center"><input type="checkbox" class="h-5 w-5 mr-3 bg-gray-700 border-gray-500 rounded text-blue-500" disabled> Plan de reentrenamiento (ante data drift).</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 41 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">37. Repaso: Inicialización</h2>
+                    <div class="content-card max-w-3xl">
+                        <p class="text-xl">KMeans++ es crucial: evita clústeres vacíos/malos mínimos aunque uses <code>n_init</code>.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 42 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">38. Repaso: Escalado</h2>
+                    <div class="content-card max-w-3xl">
+                        <p class="text-xl">Si añades coordenadas (x, y) junto con color, <b>escala</b> o las coordenadas dominarán (rangos distintos).</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 43 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">39. Repaso: Cuantización</h2>
+                    <div class="content-card max-w-3xl">
+                        <p class="text-xl">Útil para extraer paletas dominantes y lograr coherencia visual en UI/branding.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 44 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-6">40. Repaso: BoVW</h2>
+                    <div class="content-card max-w-3xl">
+                        <p class="text-xl">K-means (no supervisado) + SVM (supervisado). Transforma descriptores en histogramas compactos.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 45 -->
+            <div class="slide">
+                <div class="rail">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-4">41. Repaso: Alternativas</h2>
+                    <div class="content-card max-w-3xl">
+                        <p class="text-xl leading-relaxed">
+                            Para segmentación de imágenes, Deep Learning (p. ej., U-Net) supera a K-means.
+                            Aun así, K-means sigue siendo rápido y fácil para color/compresión.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 46 (Cierre) -->
+            <div class="slide">
+                <div class="rail">
+                    <h1 class="text-5xl md:text-7xl font-bold text-blue-400 mb-6">¡Gracias!</h1>
+                    <p class="text-2xl md:text-3xl text-gray-300">¿Preguntas?</p>
+                </div>
+            </div>
+
+        </div>
+
+    <!-- Barra inferior -->
+    <div class="flex-shrink-0 bg-gray-900/50 backdrop-blur-sm p-4 border-t border-gray-700">
+      <div class="mx-auto flex items-center justify-between gap-4 max-w-lg">
+        <button id="prevBtn" class="nav-btn">Anterior</button>
+        <div id="slideCounter" class="text-lg text-gray-300"></div>
+        <button id="nextBtn" class="nav-btn">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS de navegación + centrado automático (por si añades nuevas slides luego) -->
+
+  <script>
+  // ===== Navegación (se mantiene simple) =====
+  const slides = [...document.querySelectorAll('.slide')];
+  const prev = document.getElementById('prevBtn');
+  const next = document.getElementById('nextBtn');
+  const counter = document.getElementById('slideCounter');
+  let i = slides.findIndex(s => s.classList.contains('active'));
+  if (i < 0) i = 0;
+
+  function show(idx){
+    slides.forEach(s => s.classList.remove('active'));
+    slides[idx].classList.add('active');
+    counter.textContent = `Diapositiva ${idx+1} de ${slides.length}`;
+    prev.disabled = idx === 0;
+    next.disabled = idx === slides.length - 1;
+    handleDemoVisibility(slides[idx]); // <- activar/desactivar demo
+  }
+  prev?.addEventListener('click', ()=>{ if(i>0){ i--; show(i);} });
+  next?.addEventListener('click', ()=>{ if(i<slides.length-1){ i++; show(i);} });
+  show(i);
+
+  // ====== DEMO K-MEANS 2D ======
+  // Controles (si no existen, no hacemos nada y no falla)
+  const canvas = document.getElementById('demoCanvas');
+  const kSlider = document.getElementById('kSlider');
+  const kValueSpan = document.getElementById('kValue');
+  const iterarBtn = document.getElementById('iterarBtn');
+  const autoBtn = document.getElementById('autoBtn');
+  const detenerBtn = document.getElementById('detenerBtn');
+  const resetDemoBtn = document.getElementById('resetDemoBtn');
+
+  // Si la demo no está en este documento, salimos silenciosamente
+  if (!(canvas && kSlider && kValueSpan && iterarBtn && autoBtn && detenerBtn && resetDemoBtn)) {
+    // Nada más que hacer
+  } else {
+    const ctx = canvas.getContext('2d');
+    const DEMO_COLORS = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#6366f1','#14b8a6','#f97316','#d946ef'];
+
+    let K = parseInt(kSlider.value, 10) || 3;
+    let points = [];
+    let centroids = [];
+    let demoInterval = null;
+    let demoReady = false;
+
+    function resizeCanvas(){
+      // El lienzo se ajusta a su contenedor inmediato
+      const p = canvas.parentElement;
+      if (!p) return;
+      // dar un alto razonable si el CSS no lo fija
+      if (!canvas.style.height) canvas.style.height = '400px';
+      canvas.width  = p.clientWidth;
+      canvas.height = p.clientHeight || parseInt(getComputedStyle(canvas).height,10) || 400;
+    }
+
+    function draw(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // puntos
+      points.forEach(p=>{
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,5,0,Math.PI*2);
+        ctx.fillStyle = p.cluster!=null ? DEMO_COLORS[p.cluster] : '#9ca3af';
+        ctx.fill();
+      });
+      // centroides
+      centroids.forEach((c, idx)=>{
+        ctx.beginPath();
+        ctx.arc(c.x,c.y,10,0,Math.PI*2);
+        ctx.fillStyle = DEMO_COLORS[idx];
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#000';
+        ctx.stroke();
+      });
+    }
+
+    function dist(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
+
+    function assign(){
+      let changed = false;
+      points.forEach(p=>{
+        let best = 0, bestD = Infinity;
+        centroids.forEach((c,idx)=>{
+          const d = dist(p,c);
+          if (d < bestD) { bestD = d; best = idx; }
+        });
+        if (p.cluster !== best) { p.cluster = best; changed = true; }
+      });
+      return changed;
+    }
+
+    function update(){
+      centroids.forEach((c,idx)=>{
+        const pts = points.filter(p=>p.cluster===idx);
+        if (pts.length){
+          const sum = pts.reduce((acc,p)=>({x:acc.x+p.x,y:acc.y+p.y}), {x:0,y:0});
+          c.x = sum.x/pts.length;
+          c.y = sum.y/pts.length;
+        }
+      });
+    }
+
+    function oneIteration(){
+      const changed = assign();
+      update();
+      draw();
+      if (!changed && demoInterval){
+        clearInterval(demoInterval);
+        demoInterval = null;
+      }
+    }
+
+    function initDemo(){
+      resizeCanvas();
+      K = parseInt(kSlider.value, 10) || 3;
+      kValueSpan.textContent = K;
+      points = [];
+      centroids = [];
+      if (demoInterval){ clearInterval(demoInterval); demoInterval = null; }
+      for (let i=0;i<K;i++){
+        centroids.push({
+          x: Math.random()*canvas.width,
+          y: Math.random()*canvas.height,
+          cluster: i
+        });
+      }
+      draw();
+      demoReady = true;
+    }
+
+    // Eventos UI
+    canvas.addEventListener('click', e=>{
+      if (!demoReady) return;
+      const r = canvas.getBoundingClientRect();
+      points.push({ x: e.clientX - r.left, y: e.clientY - r.top, cluster: null });
+      assign(); // asignar en caliente
+      draw();
+    });
+    kSlider.addEventListener('input', ()=>{
+      kValueSpan.textContent = kSlider.value;
+    });
+    kSlider.addEventListener('change', ()=>{ initDemo(); });
+    iterarBtn.addEventListener('click', oneIteration);
+    autoBtn.addEventListener('click', ()=>{
+      if (demoInterval) return;
+      demoInterval = setInterval(oneIteration, 500);
+    });
+    detenerBtn.addEventListener('click', ()=>{
+      if (demoInterval){ clearInterval(demoInterval); demoInterval = null; }
+    });
+    resetDemoBtn.addEventListener('click', ()=>{ initDemo(); });
+
+    window.addEventListener('resize', ()=>{ if (demoReady){ resizeCanvas(); draw(); } });
+
+    // Activar / desactivar demo según diapositiva visible
+    function handleDemoVisibility(activeSlide){
+      const contains = activeSlide && activeSlide.contains(canvas);
+      if (contains){
+        if (!demoReady) initDemo();
+      } else {
+        if (demoInterval){ clearInterval(demoInterval); demoInterval = null; }
+        demoReady = false;
+      }
+    }
+
+    // Si al cargar ya estás en la slide de demo:
+    handleDemoVisibility(slides[i]);
+  }
+</script>
+
+</body>
+</html>
